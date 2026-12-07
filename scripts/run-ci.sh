@@ -1,37 +1,24 @@
 #!/usr/bin/env bash
-# Demanex Local/CI Test Runner (Bash)
+# Demanex Local CI Runner (Bash)
 set -e
-
-echo "=========================================================="
-echo "       DEMANEX CONTINUOUS INTEGRATION & TEST RUNNER       "
-echo "=========================================================="
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 cd "$DIR"
 
-echo ""
-echo "[Stage 1/5] Running Security & SSRF Protection Tests..."
-pytest backend/tests/test_ssrf.py -q
+if [ -x "$DIR/backend/.venv/bin/pytest" ]; then
+    PYTEST_CMD="$DIR/backend/.venv/bin/pytest"
+else
+    PYTEST_CMD="pytest"
+fi
 
-echo ""
-echo "[Stage 2/5] Running Auth, JWT & Role Separation Tests..."
-pytest backend/tests/test_auth.py -q
+echo "[1/3] Running Backend Pytest Suite..."
+"$PYTEST_CMD" backend/tests -v
 
-echo ""
-echo "[Stage 3/5] Running Complete Backend Pytest Suite..."
-pytest backend/tests -v
-
-echo ""
-echo "[Stage 4/5] Running Frontend Type Checking (tsc --noEmit)..."
+echo "[2/3] Running Frontend Type Check..."
 cd "$DIR/frontend"
 npm run type-check
 
-echo ""
-echo "[Stage 5/5] Building Frontend Production Package..."
+echo "[3/3] Running Frontend Production Build..."
 npm run build
 
-echo ""
-echo "=========================================================="
-echo "       DEMANEX CI/CD PIPELINE: ALL CHECKS PASSED          "
-echo "=========================================================="
-
+echo "CI checks passed."
