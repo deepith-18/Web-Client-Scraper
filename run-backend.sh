@@ -44,9 +44,36 @@ echo "[3/4] Checking & initializing database..."
 "$DIR/backend/.venv/bin/python" -m backend.app.core.seed
 echo "[3/4] Database verified and ready."
 
-# 4. Start FastAPI server
+# 4. Start Microservices + API Gateway
+PYTHON_BIN="$DIR/backend/.venv/bin/python"
+PIDS=()
+
+cleanup() {
+    for pid in "${PIDS[@]}"; do
+        kill "$pid" 2>/dev/null || true
+    done
+    wait 2>/dev/null || true
+}
+trap cleanup INT TERM EXIT
+
 echo ""
-echo "[4/4] Launching FastAPI server on http://localhost:8000..."
-echo "Swagger Docs: http://localhost:8000/docs"
+echo "[4/4] Launching Demanex Microservices..."
+echo "  - auth-team-service    -> http://127.0.0.1:8001"
+echo "  - scraper-service      -> http://127.0.0.1:8002"
+echo "  - crm-service          -> http://127.0.0.1:8003"
+echo "  - analytics-service    -> http://127.0.0.1:8004"
+echo "  - api-gateway          -> http://127.0.0.1:8000  (Health: /health)"
 echo ""
-"$DIR/backend/.venv/bin/python" -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+
+"$PYTHON_BIN" -m uvicorn services.auth_service.main:app --host 127.0.0.1 --port 8001 &
+PIDS+=($!)
+"$PYTHON_BIN" -m uvicorn services.scraper_service.main:app --host 127.0.0.1 --port 8002 &
+PIDS+=($!)
+"$PYTHON_BIN" -m uvicorn services.crm_service.main:app --host 127.0.0.1 --port 8003 &
+PIDS+=($!)
+"$PYTHON_BIN" -m uvicorn services.analytics_service.main:app --host 127.0.0.1 --port 8004 &
+PIDS+=($!)
+"$PYTHON_BIN" -m uvicorn services.gateway.main:app --host 127.0.0.1 --port 8000 &
+PIDS+=($!)
+
+wait
