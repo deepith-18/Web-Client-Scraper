@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from backend.app.core.database import get_db
+from backend.app.core.deps import get_current_user
 from backend.app.models.business import Business
 from backend.app.models.audit import WebsiteAudit
 from backend.app.models.contact import BusinessContact
@@ -18,7 +19,11 @@ from backend.app.schemas.crm import (
 )
 from backend.app.services.outreach_generator import OutreachGenerator
 
-router = APIRouter(prefix="/crm", tags=["CRM"])
+router = APIRouter(
+    prefix="/crm",
+    tags=["CRM"],
+    dependencies=[Depends(get_current_user)],
+)
 
 @router.get("/pipeline")
 def get_crm_pipeline(db: Session = Depends(get_db)):

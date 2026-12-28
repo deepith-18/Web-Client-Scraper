@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_permission
 from backend.app.models.business import Business
 from backend.app.models.contact import BusinessContact
 from backend.app.models.score import LeadScore
@@ -16,7 +17,11 @@ from backend.app.schemas.analytics import (
     AcceptanceAnalyticsResponse
 )
 
-router = APIRouter(prefix="/analytics", tags=["Analytics"])
+router = APIRouter(
+    prefix="/analytics",
+    tags=["Analytics"],
+    dependencies=[Depends(require_permission("can_view_analytics"))],
+)
 
 @router.get("/overview", response_model=AnalyticsOverviewResponse)
 def get_analytics_overview(db: Session = Depends(get_db)):

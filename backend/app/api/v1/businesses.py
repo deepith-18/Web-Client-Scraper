@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_permission
 from backend.app.models.business import Business
 from backend.app.models.score import LeadScore
 from backend.app.models.crm import SuppressionRecord
@@ -9,7 +10,11 @@ from backend.app.schemas.business import BusinessResponse, BusinessCreate, Busin
 from backend.app.services.scoring_engine import ScoringEngine
 from backend.app.services.discovery_engine import normalize_domain
 
-router = APIRouter(prefix="/businesses", tags=["Businesses"])
+router = APIRouter(
+    prefix="/businesses",
+    tags=["Businesses"],
+    dependencies=[Depends(require_permission("can_view_leads"))],
+)
 
 @router.get("", response_model=List[BusinessResponse])
 def get_businesses(

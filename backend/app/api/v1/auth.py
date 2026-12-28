@@ -1,10 +1,11 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordRequestForm
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
+from backend.app.core.deps import get_current_user, oauth2_scheme  # noqa: F401
 from backend.app.core.security import verify_password, create_access_token, get_password_hash
 from backend.app.models.user import User, default_permissions
 from backend.app.schemas.user import (
@@ -15,36 +16,11 @@ from backend.app.schemas.user import (
     GoogleAuthRequest,
     AuthResponse
 )
-from jose import jwt, JWTError
-from backend.app.core.config import settings
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
-
 # Rate limiter for auth endpoints — 10 login attempts per minute per IP
 _limiter = Limiter(key_func=get_remote_address)
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
-
-def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise credentials_exception
-    except JWTError:
-        raise credentials_exception
-        
-    user = db.query(User).filter(User.id == user_id).first()
-    if user is None:
-        raise credentials_exception
-    return user
 
 @router.post("/login", response_model=Token)
 @_limiter.limit("10/minute")
@@ -103,8 +79,8 @@ def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)):
             user.permissions = default_permissions(user.role)
             db.commit()
     else:
-        # Auto-provision new user account from Google
-        assigned_role = payload.role if payload.role in ["admin", "caller", "developer"] else "caller"
+        # Auto-provision new user account from Google (never allow self-registering as admin)
+        assigned_role = payload.role if payload.role in ["caller", "developer"] else "caller"
         fallback_name = payload.full_name or email.split("@")[0].replace(".", " ").title()
         
         user = User(
@@ -135,8 +111,9 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail="A user with this email address already exists")
     
-    assigned_role = user_in.role if user_in.role in ["admin", "caller", "developer"] else "caller"
-    user_permissions = user_in.permissions or default_permissions(assigned_role)
+    # Public registration never allows self-assigning admin or custom permissions
+    assigned_role = user_in.role if user_in.role in ["caller", "developer"] else "caller"
+    user_permissions = default_permissions(assigned_role)
 
     new_user = User(
         email=email,

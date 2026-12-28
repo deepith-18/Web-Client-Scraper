@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
 from backend.app.core.database import get_db
+from backend.app.core.deps import get_current_user
 from backend.app.models.job import ScrapingJob, ScrapingJobLog, LeadSource
 from backend.app.models.user import User, default_permissions
 from backend.app.schemas.job import (
@@ -14,7 +15,11 @@ from backend.app.schemas.job import (
 )
 from backend.app.services.discovery_engine import run_discovery_background_task
 
-router = APIRouter(prefix="/discovery", tags=["Discovery"])
+router = APIRouter(
+    prefix="/discovery",
+    tags=["Discovery"],
+    dependencies=[Depends(get_current_user)],
+)
 
 @router.get("/sources", response_model=List[LeadSourceResponse])
 def get_sources(db: Session = Depends(get_db)):

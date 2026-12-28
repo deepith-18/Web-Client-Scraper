@@ -5,6 +5,7 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime
 
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_permission
 from backend.app.models.business import Business
 from backend.app.models.score import LeadScore
 from backend.app.models.audit import WebsiteAudit
@@ -19,7 +20,11 @@ from backend.app.schemas.score import (
 from backend.app.schemas.business import LeadScoreResponse
 from backend.app.services.scoring_engine import ScoringEngine, PRESET_PROFILES
 
-router = APIRouter(prefix="/scoring", tags=["Intelligent Lead Scoring"])
+router = APIRouter(
+    prefix="/scoring",
+    tags=["Intelligent Lead Scoring"],
+    dependencies=[Depends(require_permission("can_view_leads"))],
+)
 
 @router.get("/presets", response_model=List[PresetProfile])
 def get_scoring_presets():

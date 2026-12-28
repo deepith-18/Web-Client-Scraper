@@ -4,6 +4,7 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime
 from pydantic import BaseModel
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_permission
 from backend.app.models.business import Business
 from backend.app.models.contact import BusinessContact
 from backend.app.models.verification import VerificationRecord
@@ -12,7 +13,11 @@ from backend.app.services.verification_service import VerificationService
 from backend.app.services.contact_extractor import ContactExtractor
 from backend.app.core.security import is_safe_url
 
-router = APIRouter(prefix="/verification", tags=["Verification Centre"])
+router = APIRouter(
+    prefix="/verification",
+    tags=["Verification Centre"],
+    dependencies=[Depends(require_permission("can_view_leads"))],
+)
 
 class EmailVerifyRequest(BaseModel):
     email: str

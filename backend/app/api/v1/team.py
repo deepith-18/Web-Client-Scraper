@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional, Dict, Any
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_permission
 from backend.app.core.security import get_password_hash
 from backend.app.models.user import User, default_permissions
 from backend.app.models.crm import CallLog
@@ -11,7 +12,11 @@ from backend.app.models.job import ScrapingJob
 from backend.app.schemas.user import UserCreate, UserUpdate, TeamMemberResponse, PermissionUpdateRequest
 from backend.app.schemas.crm import LeadAssignRequest
 
-router = APIRouter(prefix="/team", tags=["Team & Employee Management"])
+router = APIRouter(
+    prefix="/team",
+    tags=["Team & Employee Management"],
+    dependencies=[Depends(require_permission("can_manage_team"))],
+)
 
 def _to_team_response(u: User, db: Session) -> TeamMemberResponse:
     total_calls = db.query(CallLog).filter(CallLog.user_id == u.id).count()

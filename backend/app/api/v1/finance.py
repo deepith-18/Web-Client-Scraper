@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import re
 
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_roles
 from backend.app.models.finance import CompanyExpense
 from backend.app.models.crm import CallLog
 from backend.app.models.user import User
@@ -19,7 +20,11 @@ from backend.app.schemas.finance import (
     VendorSpendDetail
 )
 
-router = APIRouter(prefix="/finance", tags=["Company Spending & Finance"])
+router = APIRouter(
+    prefix="/finance",
+    tags=["Company Spending & Finance"],
+    dependencies=[Depends(require_roles("admin"))],
+)
 
 CATEGORY_LABELS = {
     "ai_apis": "AI & LLM Services (OpenAI, Gemini, Anthropic)",

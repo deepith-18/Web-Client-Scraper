@@ -4,12 +4,17 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime
 from pydantic import BaseModel
 from backend.app.core.database import get_db
+from backend.app.core.deps import require_permission
 from backend.app.models.business import Business
 from backend.app.models.audit import WebsiteAudit
 from backend.app.models.score import LeadScore
 from backend.app.services.website_analyzer import WebsiteAnalyzer
 
-router = APIRouter(prefix="/audits", tags=["Website Audits"])
+router = APIRouter(
+    prefix="/audits",
+    tags=["Website Audits"],
+    dependencies=[Depends(require_permission("can_view_audits"))],
+)
 
 class AnalyzeUrlRequest(BaseModel):
     url: str
