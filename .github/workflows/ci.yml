@@ -33,6 +33,13 @@ jobs:
       - name: Critical Syntax & Undefined Check
         run: flake8 backend/app --count --select=E9,F63,F7,F82 --show-source --statistics
 
+      - name: Seed Test Database
+        env:
+          SECRET_KEY: ci-testing-secret-key-demanex-32chars
+          ADMIN_SEED_PASSWORD: demanex123!
+          CALLER_SEED_PASSWORD: caller123!
+        run: python -m backend.app.core.seed
+
       - name: Run Pytest Suite
         env:
           SECRET_KEY: ci-testing-secret-key-demanex-32chars

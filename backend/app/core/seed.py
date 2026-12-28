@@ -148,30 +148,8 @@ def seed_database(clear_first: bool = False):
                 db.commit()
 
         # 4. Default Outreach Pitch Templates
-        if db.query(OutreachTemplate).count() == 0:
-            templates = [
-                {
-                    "name": "Turnkey Website Pitch (No Website Found)",
-                    "channel": "email",
-                    "stage_step": 1,
-                    "delay_days": 0,
-                    "subject_template": "Quick question regarding {business_name}'s online presence in {city}",
-                    "body_template": "Hi team,\n\nI was searching for services in {city} and came across {business_name}. I noticed you don't currently have an official website listed.\n\nWe build high-converting, modern websites that help businesses in {city} attract and book local customers directly from mobile search.\n\nWould you be open to seeing a 2-minute wireframe concept we designed for {business_name}?\n\nBest regards,\n{freelancer_name}\nFounder, Demanex",
-                    "is_default": True
-                },
-                {
-                    "name": "Website Redesign & Speed Optimization",
-                    "channel": "email",
-                    "stage_step": 1,
-                    "delay_days": 0,
-                    "subject_template": "{business_name} website audit - mobile layout & speed suggestions",
-                    "body_template": "Hello {owner_name},\n\nI recently analyzed {business_name}'s website ({website}) and noted {opportunity_summary}.\n\nWith over 70% of clients searching on smartphones, resolving these layout and load speed points typically increases inquiry conversion by 30%+.\n\nCould I send over a complimentary 1-page technical audit report for your review?\n\nBest regards,\n{freelancer_name}\nDemanex Digital",
-                    "is_default": True
-                }
-            ]
-            for t_data in templates:
-                db.add(OutreachTemplate(**t_data))
-            db.commit()
+        from backend.app.services.outreach_generator import OutreachGenerator
+        OutreachGenerator.ensure_default_templates(db)
 
         print("Database verification complete. Clean state ready for real scraped data.")
 
